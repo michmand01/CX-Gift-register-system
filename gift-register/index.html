@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Old Mutual Gift Register</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">OM</div>
+      <h1>Gift Register System</h1>
+      <p class="subtext">Old Mutual-inspired gift inventory, issuance, and reporting portal.</p>
+      <div id="loginNotice" class="notice"></div>
+
+      <div class="form-group">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" value="admin@giftregister.com" />
+      </div>
+
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" value="password123" />
+      </div>
+
+      <button class="btn btn-primary full" onclick="login()">Login</button>
+      <p class="demo-text">Demo users: admin@giftregister.com and intern@giftregister.com</p>
+    </div>
+  </section>
+
+  <section id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-mark small">OM</div>
+        <h2>Gift Register</h2>
+        <p>Old Mutual-inspired dashboard for inventory, gifts, and reporting.</p>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard" onclick="showView('dashboard', this)">Dashboard</button>
+        <button class="nav-btn" data-view="inventory" onclick="showView('inventory', this)">Inventory</button>
+        <button class="nav-btn" data-view="transactions" onclick="showView('transactions', this)">Transactions</button>
+        <button class="nav-btn" data-view="users" onclick="showView('users', this)">Users</button>
+        <button class="nav-btn" data-view="reports" onclick="showView('reports', this)">Reports</button>
+      </nav>
+
+      <div class="sidebar-user">
+        <p>Signed in as</p>
+        <strong id="currentUserName">Admin User</strong>
+        <span class="role-pill" id="currentUserRole">Admin</span>
+        <button class="btn btn-light full top-gap" onclick="logout()">Log out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="pageSubtitle">Manage stock levels, issue gifts, and keep records in one place.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline" onclick="exportCSV('inventory')">Export Inventory CSV</button>
+          <button class="btn btn-primary" onclick="exportCSV('transactions')">Export Transactions CSV</button>
+        </div>
+      </header>
+
+      <div id="globalNotice" class="notice"></div>
+
+      <section id="dashboardView" class="view">
+        <div class="stats-grid">
+          <div class="card stat-card">
+            <span class="card-label">Inventory Items</span>
+            <h3 id="statItems">0</h3>
+            <p>Tracked stock lines</p>
+          </div>
+          <div class="card stat-card">
+            <span class="card-label">Available Stock</span>
+            <h3 id="statStock">0</h3>
+            <p>Total units in store</p>
+          </div>
+          <div class="card stat-card">
+            <span class="card-label">Low Stock Items</span>
+            <h3 id="statLow">0</h3>
+            <p>Needs reorder soon</p>
+          </div>
+          <div class="card stat-card">
+            <span class="card-label">Gifts Issued</span>
+            <h3 id="statIssued">0</h3>
+            <p>Total units recorded</p>
+          </div>
+        </div>
+
+        <div class="two-col top-gap-lg">
+          <div class="card">
+            <h2>Recent Transactions</h2>
+            <div id="recentTransactions"></div>
+          </div>
+          <div class="card">
+            <h2>Low Stock Alerts</h2>
+            <div id="lowStockAlerts"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="inventoryView" class="view hidden">
+        <div class="two-col inventory-layout">
+          <div class="card">
+            <h2>Inventory Register</h2>
+            <div class="toolbar">
+              <input id="inventorySearch" placeholder="Search by item or ID" oninput="renderInventory()" />
+              <select id="inventoryCategoryFilter" onchange="renderInventory()"></select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Add Inventory</h2>
+            <div class="form-group"><label>Item name</label><input id="itemName" /></div>
+            <div class="form-group"><label>Category</label><input id="itemCategory" value="Corporate Gifts" /></div>
+            <div class="split-two">
+              <div class="form-group"><label>Quantity</label><input id="itemQuantity" type="number" value="0" /></div>
+              <div class="form-group"><label>Reorder level</label><input id="itemReorder" type="number" value="0" /></div>
+            </div>
+            <div class="split-two">
+              <div class="form-group"><label>Unit cost</label><input id="itemUnitCost" type="number" value="0" /></div>
+              <div class="form-group"><label>Date received</label><input id="itemDate" type="date" /></div>
+            </div>
+            <div class="form-group"><label>Supplier</label><input id="itemSupplier" /></div>
+            <button class="btn btn-primary full" onclick="addInventoryItem()">Save Item</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="transactionsView" class="view hidden">
+        <div class="two-col">
+          <div class="card">
+            <h2>Issue Gift</h2>
+            <div class="form-group"><label>Recipient</label><input id="trxRecipient" /></div>
+            <div class="form-group"><label>Department / Client Type</label><input id="trxDepartment" /></div>
+            <div class="form-group"><label>Item</label><select id="trxItem"></select></div>
+            <div class="split-two">
+              <div class="form-group"><label>Quantity</label><input id="trxQuantity" type="number" value="1" /></div>
+              <div class="form-group"><label>Date issued</label><input id="trxDate" type="date" /></div>
+            </div>
+            <div class="form-group"><label>Purpose</label><input id="trxPurpose" /></div>
+            <div class="form-group"><label>Notes</label><textarea id="trxNotes"></textarea></div>
+            <button class="btn btn-primary full" onclick="addTransaction()">Record Transaction</button>
+          </div>
+
+          <div class="card">
+            <h2>Recent Transactions</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Recipient</th>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Issued By</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="usersView" class="view hidden">
+        <div class="two-col">
+          <div class="card">
+            <h2>User Management</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last Active</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Add User</h2>
+            <div class="form-group"><label>Full name</label><input id="userName" /></div>
+            <div class="form-group"><label>Email</label><input id="userEmail" /></div>
+            <div class="form-group">
+              <label>Role</label>
+              <select id="userRole">
+                <option>Intern</option>
+                <option>Admin</option>
+              </select>
+            </div>
+            <button class="btn btn-primary full" onclick="addUser()">Create User</button>
+            <p class="helper-text">Only admins can add users.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="reportsView" class="view hidden">
+        <div class="three-col">
+          <div class="card">
+            <h2>Most Issued Items</h2>
+            <div id="mostIssuedList"></div>
+          </div>
+          <div class="card">
+            <h2>Low Stock Report</h2>
+            <div id="lowStockReport"></div>
+          </div>
+          <div class="card">
+            <h2>System Snapshot</h2>
+            <div id="systemSnapshot"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
